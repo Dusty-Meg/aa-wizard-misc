@@ -1,12 +1,10 @@
 """App Tasks"""
 
 # Standard Library
-import datetime
 import json
 import logging
 
 # Third Party
-import dhooks_lite
 import requests
 from celery import shared_task
 
@@ -16,14 +14,8 @@ from django.conf import settings
 # Alliance Auth
 from allianceauth.authentication.models import UserProfile
 from allianceauth.eveonline.models import (
-    EveAllianceInfo,
     EveCharacter,
-    EveCorporationInfo,
 )
-
-# Alliance Auth (External Libs)
-from app_utils.datetime import ldap_timedelta_2_timedelta
-from eve_sde.models import ItemType, SolarSystem
 
 from .app_settings import HR_FORUM_WEBHOOK, JABBERBOT_URL
 from .models import Settings
