@@ -5,8 +5,11 @@ Blacklist check test
 # Standard Library
 from unittest import mock
 
+# Third Party
+import requests
+
 # Django
-from django.test import RequestFactory, TestCase
+from django.test import TestCase
 
 # Alliance Auth
 from allianceauth.eveonline.models import EveCharacter
@@ -14,80 +17,92 @@ from allianceauth.eveonline.models import EveCharacter
 from .. import models as local_models
 from .. import tasks as local_tasks
 
-
-def mocked_requests_get(*args, **kwargs):
-    class MockResponse:
-        def __init__(self, json_data, status_code):
-            self.json_data = json_data
-            self.status_code = status_code
-
-        def json(self):
-            return self.json_data
-
-    if args[0] == "http://192.168.234.233:5000/blacklist/Alt 1/":
-        return MockResponse({}, 200)
-    elif args[0] == "http://192.168.234.233:5000/blacklist/Alt 2/":
-        return MockResponse({}, 200)
-
-    return MockResponse(None, 404)
+BASE_URL = "http://192.168.234.233:5000/blacklist"
 
 
-class TestExample(TestCase):
+def response(status_code):
+    resp = requests.Response()
+    resp.status_code = status_code
+    return resp
+
+
+class TestBlacklistCheck(TestCase):
     """
-    TestExample
+    TestBlacklistCheck
     """
 
-    @classmethod
-    def setUpClass(cls):
-        cls.factory = RequestFactory()
-        EveCharacter.objects.all().delete()
-        local_models.Settings.objects.all().delete()
+    def setUp(self):
+        local_models.Settings.objects.create(setting_id="BlacklistLastId", value="0")
+        self.characters = [
+            EveCharacter.objects.create(
+                character_name=f"Alt {n}",
+                character_id=n,
+                corporation_name="Test Corp 1",
+                corporation_id=2,
+                corporation_ticker="TST2",
+            )
+            for n in (1, 2, 3)
+        ]
+        self.set_last_id(self.characters[0].id)
 
-        local_models.Settings.objects.create(setting_id="BlacklistLastId", value="1")
-
-        EveCharacter.objects.create(
-            character_name="Alt 1",
-            character_id=1,
-            corporation_name="Test Corp 1",
-            corporation_id=2,
-            corporation_ticker="TST2",
+    def set_last_id(self, value):
+        local_models.Settings.objects.filter(setting_id="BlacklistLastId").update(
+            value=str(value)
         )
 
-        EveCharacter.objects.create(
-            character_name="Alt 2",
-            character_id=2,
-            corporation_name="Test Corp 1",
-            corporation_id=2,
-            corporation_ticker="TST2",
+    def last_id(self):
+        return int(
+            local_models.Settings.objects.get(setting_id="BlacklistLastId").value
         )
 
-        EveCharacter.objects.create(
-            character_name="Alt 3",
-            character_id=3,
-            corporation_name="Test Corp 1",
-            corporation_id=2,
-            corporation_ticker="TST2",
-        )
+    def requested_urls(self, mock_get):
+        return [c.args[0] for c in mock_get.call_args_list]
 
-        super().setUpClass()
-
-    @mock.patch("requests.get", side_effect=mocked_requests_get)
-    def test_can_call_blacklist(self, mock_get):
+    @mock.patch("requests.get", return_value=response(200))
+    def test_checks_new_characters_only(self, mock_get):
         local_tasks.blacklist_check()
 
-        self.assertNotIn(
-            mock.call("http://192.168.234.233:5000/blacklist/Alt 1/"),
-            mock_get.call_args_list,
-        )
-        self.assertIn(
-            mock.call("http://192.168.234.233:5000/blacklist/Alt 2/"),
-            mock_get.call_args_list,
-        )
-        self.assertIn(
-            mock.call("http://192.168.234.233:5000/blacklist/Alt 3/"),
-            mock_get.call_args_list,
-        )
-
         self.assertEqual(
-            "3", local_models.Settings.objects.get(setting_id="BlacklistLastId").value
+            [f"{BASE_URL}/Alt 2/", f"{BASE_URL}/Alt 3/"], self.requested_urls(mock_get)
         )
+        self.assertEqual(
+            local_tasks.JABBERBOT_TIMEOUT, mock_get.call_args.kwargs["timeout"]
+        )
+        self.assertEqual(self.characters[2].id, self.last_id())
+
+    @mock.patch(
+        "requests.get",
+        side_effect=requests.exceptions.ConnectionError(
+            "('Connection aborted.', RemoteDisconnected('Remote end closed connection'))"
+        ),
+    )
+    def test_connection_aborted_counts_as_success(self, mock_get):
+        local_tasks.blacklist_check()
+
+        self.assertEqual(self.characters[2].id, self.last_id())
+
+    @mock.patch(
+        "requests.get",
+        side_effect=[requests.exceptions.ReadTimeout("timed out"), response(200)],
+    )
+    def test_failure_stops_without_skipping(self, mock_get):
+        local_tasks.blacklist_check()
+
+        self.assertEqual([f"{BASE_URL}/Alt 2/"], self.requested_urls(mock_get))
+        self.assertEqual(self.characters[0].id, self.last_id())
+
+    @mock.patch("requests.get", side_effect=[response(200), response(504)])
+    def test_http_error_keeps_earlier_progress(self, mock_get):
+        local_tasks.blacklist_check()
+
+        self.assertEqual(self.characters[1].id, self.last_id())
+
+    @mock.patch(
+        "requests.get",
+        side_effect=requests.exceptions.ConnectionError("Connection refused"),
+    )
+    def test_connection_refused_is_failure(self, mock_get):
+        local_tasks.blacklist_check()
+
+        self.assertEqual(1, mock_get.call_count)
+        self.assertEqual(self.characters[0].id, self.last_id())

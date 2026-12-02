@@ -38,6 +38,38 @@ def get_full_class_name(obj):
     return module + "." + obj.__class__.__name__
 
 
+# (connect, read) timeouts for JabberBot. The read timeout must be longer than
+# JabberBot's own relay timeout so it can answer with a 504 first.
+JABBERBOT_TIMEOUT = (10, 180)
+
+
+def check_blacklist(character) -> bool:
+    """Ask JabberBot to blacklist-check one character. Returns True on success."""
+    try:
+        logger.debug(f"Checking character: {character.character_name}")
+        response = requests.get(
+            f"{JABBERBOT_URL}/blacklist/{character.character_name}/",
+            timeout=JABBERBOT_TIMEOUT,
+        )
+        response.raise_for_status()
+    except requests.exceptions.ConnectionError as error:
+        # Older JabberBot versions drop the connection once the check is done
+        # instead of sending a response, so this means success.
+        if "Connection aborted" in str(error):
+            return True
+        logger.error(
+            f"Error connecting to Jabber! {error} : {type(error).__name__} : {get_full_class_name(error)}"
+        )
+        return False
+    except Exception as error:
+        logger.error(
+            f"Error connecting to Jabber! {error} : {type(error).__name__} : {get_full_class_name(error)}"
+        )
+        return False
+
+    return True
+
+
 @shared_task
 def blacklist_check():
     settings_key = "BlacklistLastId"
@@ -46,26 +78,18 @@ def blacklist_check():
         defaults={"setting_id": settings_key, "value": "0"},
     )
 
-    last_id_id = int(last_id.value)
+    for character in EveCharacter.objects.filter(id__gt=int(last_id.value)).order_by(
+        "id"
+    ):
+        if not check_blacklist(character):
+            # Stop here so this character is retried next run instead of being
+            # skipped when a later one succeeds, and so a broken relay doesn't
+            # tie up a worker timing out on every remaining character.
+            break
 
-    for character in EveCharacter.objects.filter(id__gt=last_id_id):
-        try:
-            logger.debug(f"Checking character: {character.character_name}")
-            requests.get(
-                f"{JABBERBOT_URL}/blacklist/{character.character_name}/", timeout=180
-            )
-            last_id_id = character.id
-        except Exception as error:
-            if "Connection aborted" in str(error):
-                last_id_id = character.id
-            else:
-                logger.error(
-                    f"Error connecting to Jabber! {error} : {type(error).__name__} : {get_full_class_name(error)}"
-                )
-
-    last_id.value = last_id_id
-
-    last_id.save()
+        # Save after each success so progress survives the task being killed.
+        last_id.value = str(character.id)
+        last_id.save(update_fields=["value"])
 
 
 @shared_task
