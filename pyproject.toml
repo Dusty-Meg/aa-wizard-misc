@@ -16,7 +16,7 @@ license = { file = "LICENSE" }
 authors = [
     { name = "Dusty Meg", email = "aa_plugins@mmoore.uk" },
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 classifiers = [
     "Environment :: Web Environment",
     "Framework :: Django",
@@ -26,8 +26,6 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Internet :: WWW/HTTP",
