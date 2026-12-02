@@ -36,7 +36,7 @@ exclude: |
 # pre-commit setup
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b  # frozen: v5.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
       # Identify invalid files
       - id: check-ast
@@ -91,12 +91,6 @@ repos:
         name: Fix requirements.txt
         description: Fix the formatting of requirements.txt files.
 
-      - id: fix-encoding-pragma
-        name: Fix encoding pragma
-        description: Fix the encoding pragma in Python files.
-        args:
-          - --remove
-
       - id: fix-byte-order-marker
         name: Fix byte order marker
         description: Fix the byte order marker in Python files.
@@ -127,7 +121,7 @@ repos:
         description: Ensure that files end with a newline.
 
   - repo: https://github.com/eslint/eslint
-    rev: 3e8a9a55e101c07933d045677682783f6583a0ee  # frozen: v9.21.0
+    rev: af4185d57a2958b74f0520b24e67c9a0da3780fb  # frozen: v10.16.0
     hooks:
       - id: eslint
         name: ESLint
@@ -139,7 +133,7 @@ repos:
 #          - globals@16.0.0  # https://github.com/sindresorhus/globals/releases/latest
 
   - repo: https://github.com/thibaudcolas/pre-commit-stylelint
-    rev: 1a160bc61f659e8f9071d6ae8b5f5fce98ce7898  # frozen: v16.15.0
+    rev: 2396e2ed32cb8dda1f2bf1414e2aff8eb47e3f0b  # frozen: v18.1.0
     hooks:
       - id: stylelint
         name: Stylelint
@@ -180,32 +174,32 @@ repos:
         description: Enforce that python3.6+ type annotations are used instead of type comments.
 
   - repo: https://github.com/editorconfig-checker/editorconfig-checker.python
-    rev: c764d820bfc7d772ae9cc86b4696c375aee944a4  # frozen: 3.2.0
+    rev: e8b4e28241a9ae8296ba6e4a491b5da4eda73283  # frozen: 3.11.1
     hooks:
       - id: editorconfig-checker
         name: EditorConfig Checker
         description: Check for compliance with the definitions in the EditorConfig file.
 
   - repo: https://github.com/adamchainz/django-upgrade
-    rev: 43c3c16dc6ee2c9dcedcca6930974b47f415c8b2  # frozen: 1.23.1
+    rev: 5a815b88d9286ba45b8c1a4b56e695ff5645c65e  # frozen: 1.33.0
     hooks:
       - id: django-upgrade
         name: Django upgrade
         description: Upgrade Django code to a target version.
         args:
-          - --target-version=4.2  # Minimum supported Django version for AA. Update as needed.
+          - --target-version=5.2  # Minimum supported Django version for AA. Update as needed.
 
   - repo: https://github.com/asottile/pyupgrade
-    rev: ce40a160603ab0e7d9c627ae33d7ef3906e2d2b2  # frozen: v3.19.1
+    rev: f22ea0651f4355c655cc581f67813c991c74a312  # frozen: v3.22.0
     hooks:
       - id: pyupgrade
         name: PyUpgrade
         description: Upgrade syntax to newer versions of Python.
         args:
-          - --py310-plus  # Minimum required Python version for AA. Update as needed.
+          - --py312-plus  # Minimum required Python version for AA. Update as needed.
 
   - repo: https://github.com/pycqa/flake8
-    rev: bddd87797f8dfc07d2a10c894776018d9bec590b  # frozen: 7.1.2
+    rev: 960c1d286190804104f7255b97da034446fdaac3  # frozen: 7.5.0
     hooks:
       - id: flake8
         name: Flake8
@@ -219,7 +213,7 @@ repos:
         description: Check for extraneous `# noqa` comments.
 
   - repo: https://github.com/PyCQA/isort
-    rev: c8ab4a5b21bac924d106e3103dd7c979fdd0f9bc  # frozen: 6.0.1
+    rev: 9f905615631c545f5aea2516508109350d1d2f7d  # frozen: 9.0.2
     hooks:
       - id: isort
         name: Isort
@@ -233,46 +227,46 @@ repos:
         description: Check for black disable comments.
 
   - repo: https://github.com/psf/black
-    rev: 8a737e727ac5ab2f1d4cf5876720ed276dc8dc4b  # frozen: 25.1.0
+    rev: 258e7dbf348bc23cb70b8cdf693481c04634ebcc  # frozen: 26.10.1
     hooks:
       - id: black
         name: Black
         description: Format Python code.
         args:
-          - --target-version=py310  # Minimum required Python version for AA. Update as needed.
+          - --target-version=py312  # Minimum required Python version for AA. Update as needed.
 
   - repo: https://github.com/asottile/blacken-docs
-    rev: 78a9dcbecf4f755f65d1f3dec556bc249d723600  # frozen: 1.19.1
+    rev: 747ea8f09d32450954f378aa0ab083216822c379  # frozen: 1.21.0
     hooks:
       - id: blacken-docs
         name: Blacken docs
         description: Format Python code in documentation files.
         additional_dependencies:
-          - black==25.1.0  # https://github.com/psf/black/releases/latest
+          - black==26.10.1  # https://github.com/psf/black/releases/latest
         args:
-          - --target-version=py310  # Minimum required Python version for AA. Update as needed.
+          - --target-version=py312  # Minimum required Python version for AA. Update as needed.
 
   - repo: https://github.com/executablebooks/mdformat
-    rev: ff29be1a1ba8029d9375882aa2c812b62112a593  # frozen: 0.7.22
+    rev: 2d496dbc18e31b83a1596685347ffe0b6041daf0  # frozen: 1.0.0
     hooks:
       - id: mdformat
         name: Mdformat
         description: Format Markdown files.
         additional_dependencies:
-          - mdformat-gfm==0.4.1  # Mdformat plugin for GitHub Flavored Markdown compatibility » https://github.com/hukkin/mdformat-gfm/tags
-          - mdformat-toc==0.3.0  # Mdformat plugin to generate a table of contents » https://github.com/hukkin/mdformat-toc/tags
+          - mdformat-gfm==1.0.0  # Mdformat plugin for GitHub Flavored Markdown compatibility » https://github.com/hukkin/mdformat-gfm/tags
+          - mdformat-toc==0.5.0  # Mdformat plugin to generate a table of contents » https://github.com/hukkin/mdformat-toc/tags
           - mdformat-black==0.1.1  # Mdformat plugin to Blacken Python code blocks » https://github.com/hukkin/mdformat-black/tags
           - mdformat-shfmt==0.2.0  # Mdformat plugin to format shell code blocks » https://github.com/hukkin/mdformat-shfmt/tags
 
   - repo: https://github.com/tox-dev/tox-ini-fmt
-    rev: e732f664aa3fd7b32cce3de8abbac43f4c3c375d  # frozen: 1.5.0
+    rev: 2116dba1a9820e51762d8ef27dfcef7b0a0499e6  # frozen: 1.10.3
     hooks:
       - id: tox-ini-fmt
         name: tox.ini formatter
         description: Format the tox.ini file.
 
   - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: 57b6ff7bf72affdd12c7f3fd6de761ba18a33b3a  # frozen: v2.5.1
+    rev: 6047d757bd7d8cf96bb6abdad75b15edd93f489b  # frozen: v2.31.4
     hooks:
       - id: pyproject-fmt
         name: pyproject.toml formatter
@@ -283,7 +277,7 @@ repos:
           - tox==4.24.1  # https://github.com/tox-dev/tox/releases/latest
 
   - repo: https://github.com/abravalheri/validate-pyproject
-    rev: f45606bad11ad90ddac1212fa83ebe2a4d724351  # frozen: v0.23
+    rev: 82d21874c3242e4dc27bb47641c996902ef64eef  # frozen: v0.27
     hooks:
       - id: validate-pyproject
         name: Validate pyproject.toml
@@ -299,7 +293,7 @@ repos:
 #          - --py-version=3.10  # Minimum required Python version for AA. Update as needed.
 
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 828a213a1dd17aa9862aab706e3162c13281ff93  # frozen: 0.31.2
+    rev: d1da4c0f8c655437c971dd11256394e34b4dbedd  # frozen: 0.40.0
     hooks:
       - id: check-github-actions
         name: Check GitHub Actions
